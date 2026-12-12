@@ -11,6 +11,10 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    groups:
+      npm-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   - package-ecosystem: github-actions
     directory: "/"
@@ -23,3 +27,7 @@ updates:
     commit-message:
       prefix: ci
       include: scope
+    groups:
+      github-actions-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
