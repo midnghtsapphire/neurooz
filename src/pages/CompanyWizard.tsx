@@ -46,36 +46,39 @@ const STEP_TIME_KEYS = [
   "review"
 ];
 
-const CompanyWizard = () => {
-  const navigate = useNavigate();
-  const [step, setStep] = useState(1);
-  const [formData, setFormData] = useState<CompanyFormData>(initialFormData);
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [hasDraft, setHasDraft] = useState(false);
-  const [showCelebration, setShowCelebration] = useState(false);
-  const { settings } = useAccessibility();
-
-  // Load draft from localStorage on mount
-  useEffect(() => {
+function loadCompanyWizardDraft(): { step: number; formData: CompanyFormData; hasDraft: boolean } {
+  try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
-      try {
-        const { step: savedStep, formData: savedData } = JSON.parse(saved);
-        setStep(savedStep || 1);
-        setFormData({ ...initialFormData, ...savedData });
-        setHasDraft(true);
-      } catch (e) {
-        console.error("Failed to load draft:", e);
-      }
+      const { step: savedStep, formData: savedData } = JSON.parse(saved);
+      return {
+        step: savedStep || 1,
+        formData: { ...initialFormData, ...savedData },
+        hasDraft: true,
+      };
     }
-  }, []);
+  } catch (e) {
+    console.error("Failed to load draft:", e);
+  }
+  return { step: 1, formData: initialFormData, hasDraft: false };
+}
+
+const CompanyWizard = () => {
+  const navigate = useNavigate();
+  const [draftSeed] = useState(loadCompanyWizardDraft);
+  const [step, setStep] = useState(draftSeed.step);
+  const [formData, setFormData] = useState<CompanyFormData>(draftSeed.formData);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [draftCleared, setDraftCleared] = useState(false);
+  const [showCelebration, setShowCelebration] = useState(false);
+  const { settings } = useAccessibility();
+  const hasDraft = Boolean(formData.entityType || formData.companyName) || (!draftCleared && draftSeed.hasDraft);
 
   // Auto-save draft on changes
   useEffect(() => {
     const hasContent = formData.entityType || formData.companyName;
     if (hasContent) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ step, formData }));
-      setHasDraft(true);
     }
   }, [step, formData]);
 
@@ -83,7 +86,7 @@ const CompanyWizard = () => {
     localStorage.removeItem(STORAGE_KEY);
     setFormData(initialFormData);
     setStep(1);
-    setHasDraft(false);
+    setDraftCleared(true);
     toast.success("Draft cleared");
   };
 

@@ -32,10 +32,14 @@ export function useCognitiveModeDetection(
   const [result, setResult] = useState<CognitiveModeDetectionResult>(() =>
     detectCognitiveMode({ cognitiveLoadPercent })
   );
+  const [trackedLoad, setTrackedLoad] = useState(cognitiveLoadPercent);
+
+  if (cognitiveLoadPercent !== trackedLoad) {
+    setTrackedLoad(cognitiveLoadPercent);
+    setResult(detectCognitiveMode({ cognitiveLoadPercent }));
+  }
 
   useEffect(() => {
-    setResult(detectCognitiveMode({ cognitiveLoadPercent }));
-
     const timer = setInterval(() => {
       setResult(detectCognitiveMode({ cognitiveLoadPercent }));
     }, REFRESH_INTERVAL_MS);

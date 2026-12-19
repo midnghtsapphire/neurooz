@@ -11,15 +11,37 @@ interface QuestCompletionProps {
 
 export function QuestCompletion({ isVisible, questTitle, onComplete }: QuestCompletionProps) {
   const wizard = useWizardDialogue();
-  const [message, setMessage] = useState("");
+  const [completionMessages] = useState(() =>
+    Array.from({ length: 8 }, () => wizard.getCompletionMessage().text),
+  );
+  const [particleBursts] = useState(() => {
+    const width = typeof window !== "undefined" ? window.innerWidth : 1000;
+    const height = typeof window !== "undefined" ? window.innerHeight : 800;
+    return Array.from({ length: 30 }, (_, i) => ({
+      id: i,
+      x: width / 2 + (Math.random() - 0.5) * 600,
+      y: height / 2 + (Math.random() - 0.5) * 600,
+      rotate: Math.random() * 360,
+      delay: Math.random() * 0.3,
+    }));
+  });
+  const [messageIndex, setMessageIndex] = useState(0);
+  const [wasVisible, setWasVisible] = useState(isVisible);
+  const message = completionMessages[messageIndex % completionMessages.length];
+
+  if (isVisible !== wasVisible) {
+    setWasVisible(isVisible);
+    if (isVisible) {
+      setMessageIndex((index) => index + 1);
+    }
+  }
   
   useEffect(() => {
     if (isVisible) {
-      setMessage(wizard.getCompletionMessage().text);
       const timer = setTimeout(onComplete, 3500);
       return () => clearTimeout(timer);
     }
-  }, [isVisible, onComplete, wizard]);
+  }, [isVisible, onComplete]);
   
   return (
     <AnimatePresence>
@@ -31,30 +53,30 @@ export function QuestCompletion({ isVisible, questTitle, onComplete }: QuestComp
           className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none"
         >
           {/* Celebration particles */}
-          {[...Array(30)].map((_, i) => (
+          {particleBursts.map((particle) => (
             <motion.div
-              key={i}
+              key={particle.id}
               className="absolute"
               initial={{
-                x: window.innerWidth / 2,
-                y: window.innerHeight / 2,
+                x: (typeof window !== "undefined" ? window.innerWidth : 1000) / 2,
+                y: (typeof window !== "undefined" ? window.innerHeight : 800) / 2,
                 scale: 0,
               }}
               animate={{
-                x: window.innerWidth / 2 + (Math.random() - 0.5) * 600,
-                y: window.innerHeight / 2 + (Math.random() - 0.5) * 600,
+                x: particle.x,
+                y: particle.y,
                 scale: [0, 1, 0],
-                rotate: Math.random() * 360,
+                rotate: particle.rotate,
               }}
               transition={{
                 duration: 2,
-                delay: Math.random() * 0.3,
+                delay: particle.delay,
                 ease: "easeOut",
               }}
             >
-              {i % 3 === 0 ? (
+              {particle.id % 3 === 0 ? (
                 <Star className="h-6 w-6 text-yellow-400 fill-yellow-400" />
-              ) : i % 3 === 1 ? (
+              ) : particle.id % 3 === 1 ? (
                 <Sparkles className="h-5 w-5 text-emerald-400" />
               ) : (
                 <div className="w-3 h-3 rounded-full bg-emerald-500" />

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -92,19 +92,7 @@ export function VineProductCard() {
     p.description?.toLowerCase().includes('vine')
   ) || [];
 
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      setUserId(user?.id ?? null);
-    });
-  }, []);
-
-  useEffect(() => {
-    if (userId) {
-      fetchProducts();
-    }
-  }, [userId]);
-
-  const fetchProducts = async () => {
+  const fetchProducts = useCallback(async () => {
     if (!userId) return;
     const { data, error } = await supabase
       .from('products_review_insights')
@@ -116,7 +104,36 @@ export function VineProductCard() {
     if (data && !error) {
       setProducts(data as VineProduct[]);
     }
-  };
+  }, [userId]);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      setUserId(user?.id ?? null);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+
+    const loadProducts = async () => {
+      const { data, error } = await supabase
+        .from('products_review_insights')
+        .select('*')
+        .eq('user_id', userId)
+        .order('order_date', { ascending: false })
+        .limit(10);
+
+      if (!cancelled && data && !error) {
+        setProducts(data as VineProduct[]);
+      }
+    };
+
+    void loadProducts();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
 
   const parseAmazonOrderHistory = (text: string): Partial<VineProduct>[] => {
     // Parse common Amazon order history formats

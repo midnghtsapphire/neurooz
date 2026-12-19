@@ -68,40 +68,62 @@ export function BreathingExercise() {
   const [phaseProgress, setPhaseProgress] = useState(0);
   const [completedCycles, setCompletedCycles] = useState(0);
 
+  const getPhaseDuration = (phase: BreathingPhase, pattern: BreathingPattern) => {
+    switch (phase) {
+      case "inhale":
+        return pattern.inhale;
+      case "hold":
+        return pattern.hold;
+      case "exhale":
+        return pattern.exhale;
+      case "rest":
+        return pattern.rest;
+      default: {
+        const exhaustive: never = phase;
+        return exhaustive;
+      }
+    }
+  };
+
   const moveToNextPhase = () => {
     const phases: BreathingPhase[] = ["inhale", "hold", "exhale", "rest"];
-    const currentIndex = phases.indexOf(currentPhase);
-    
-    if (currentIndex === phases.length - 1) {
-      // Completed one cycle
+    let currentIndex = phases.indexOf(currentPhase);
+    let completedCycle = false;
+    let nextPhase = currentPhase;
+
+    for (let step = 0; step < phases.length; step++) {
+      if (currentIndex === phases.length - 1) {
+        completedCycle = true;
+        currentIndex = 0;
+      } else {
+        currentIndex += 1;
+      }
+      nextPhase = phases[currentIndex];
+      if (getPhaseDuration(nextPhase, selectedPattern) > 0) {
+        break;
+      }
+    }
+
+    if (completedCycle) {
       setCompletedCycles((prev) => {
         const newCount = prev + 1;
         if (newCount >= selectedPattern.cycles) {
-          // Exercise complete
           setIsActive(false);
           return newCount;
         }
         return newCount;
       });
-      setCurrentPhase("inhale");
-    } else {
-      setCurrentPhase(phases[currentIndex + 1]);
     }
+    setCurrentPhase(nextPhase);
+    setPhaseProgress(0);
   };
 
   useEffect(() => {
     if (!isActive) return;
 
-    const phaseTime = {
-      inhale: selectedPattern.inhale,
-      hold: selectedPattern.hold,
-      exhale: selectedPattern.exhale,
-      rest: selectedPattern.rest,
-    }[currentPhase];
+    const phaseTime = getPhaseDuration(currentPhase, selectedPattern);
 
     if (phaseTime === 0) {
-      // Skip phases with 0 duration
-      moveToNextPhase();
       return;
     }
 

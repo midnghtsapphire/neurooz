@@ -73,10 +73,30 @@ export function VoidEvent({ onReturn }: VoidEventProps) {
   const [scenario] = useState(() => VOID_SCENARIOS[Math.floor(Math.random() * VOID_SCENARIOS.length)]);
   const [answer, setAnswer] = useState("");
   const [selectedDestination, setSelectedDestination] = useState<ReturnDestination | null>(null);
+  const [wasInVoid, setWasInVoid] = useState(load.isInVoid);
+  const [voidParticles] = useState(() => {
+    const width = typeof window !== 'undefined' ? window.innerWidth : 1000;
+    const height = typeof window !== 'undefined' ? window.innerHeight : 800;
+    return Array.from({ length: 15 }, (_, i) => ({
+      id: i,
+      x: Math.random() * width,
+      y: Math.random() * height,
+      drift: Math.random() * 100 - 50,
+      duration: 4 + Math.random() * 4,
+    }));
+  });
+
+  if (load.isInVoid !== wasInVoid) {
+    setWasInVoid(load.isInVoid);
+    if (load.isInVoid) {
+      setPhase('fade');
+      setAnswer("");
+      setSelectedDestination(null);
+    }
+  }
   
   useEffect(() => {
     if (!load.isInVoid) return;
-    setPhase('fade');
     const timer1 = setTimeout(() => setPhase('void'), 2000);
     const timer2 = setTimeout(() => setPhase('question'), 4000);
     return () => {
@@ -135,20 +155,20 @@ export function VoidEvent({ onReturn }: VoidEventProps) {
             )}
             
             {/* Floating particles */}
-            {[...Array(15)].map((_, i) => (
+            {voidParticles.map((particle) => (
               <motion.div
-                key={i}
+                key={particle.id}
                 className={`absolute w-1 h-1 rounded-full ${scenario.particles}`}
                 initial={{
-                  x: Math.random() * (typeof window !== 'undefined' ? window.innerWidth : 1000),
-                  y: Math.random() * (typeof window !== 'undefined' ? window.innerHeight : 800),
+                  x: particle.x,
+                  y: particle.y,
                 }}
                 animate={{
-                  y: [null, Math.random() * 100 - 50],
+                  y: [null, particle.drift],
                   opacity: [0.2, 0.6, 0.2],
                 }}
                 transition={{
-                  duration: 4 + Math.random() * 4,
+                  duration: particle.duration,
                   repeat: Infinity,
                   repeatType: "reverse",
                 }}

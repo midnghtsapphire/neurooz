@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -60,14 +60,7 @@ export function BrainDumpCard({ onComplete }: BrainDumpCardProps) {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // Start with a greeting
-  useEffect(() => {
-    if (phase === "chat" && messages.length === 0) {
-      sendAssistantGreeting();
-    }
-  }, [phase]);
-
-  const sendAssistantGreeting = async () => {
+  const sendAssistantGreeting = useCallback(async () => {
     setIsLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("brain-melee-chat", {
@@ -88,6 +81,13 @@ export function BrainDumpCard({ onComplete }: BrainDumpCardProps) {
       }]);
     } finally {
       setIsLoading(false);
+    }
+  }, []);
+
+  const startChat = () => {
+    setPhase("chat");
+    if (messages.length === 0) {
+      void sendAssistantGreeting();
     }
   };
 
@@ -424,7 +424,7 @@ export function BrainDumpCard({ onComplete }: BrainDumpCardProps) {
             <Button 
               size="lg" 
               className="w-full gap-2 text-lg h-14"
-              onClick={() => setPhase("chat")}
+              onClick={startChat}
             >
               <Zap className="w-5 h-5" />
               Start Brain Dump

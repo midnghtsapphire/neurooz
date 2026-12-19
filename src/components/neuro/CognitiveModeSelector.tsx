@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNeuroProfile, NeuroProfile, NEURO_PROFILE_INFO } from "@/hooks/use-neuro-profile";
 import { useDeviceSensors } from "@/hooks/use-device-sensors";
@@ -19,40 +19,31 @@ interface CognitiveModeSelectorProps {
 // Auto-detection logic based on sensors and time
 function useRecommendedProfile(): NeuroProfile | null {
   const sensors = useDeviceSensors();
-  const [recommendation, setRecommendation] = useState<NeuroProfile | null>(null);
+  const [hour] = useState(() => new Date().getHours());
+  const [prefersReducedMotion] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      : false,
+  );
 
-  useEffect(() => {
-    // Night time detection (10pm - 6am)
-    const hour = new Date().getHours();
-    const isNightTime = hour >= 22 || hour < 6;
-    const isLateNight = hour >= 0 && hour < 5;
+  const isNightTime = hour >= 22 || hour < 6;
+  const isLateNight = hour >= 0 && hour < 5;
+  const isLowBattery = sensors.batteryLevel !== null && sensors.batteryLevel < 20;
+  const isDarkEnvironment = sensors.ambientLight === "dark" || sensors.ambientLight === "dim";
 
-    // Low battery might indicate long session / fatigue
-    const isLowBattery = sensors.batteryLevel !== null && sensors.batteryLevel < 20;
-
-    // Dark environment
-    const isDarkEnvironment = sensors.ambientLight === "dark" || sensors.ambientLight === "dim";
-
-    // Check reduced motion preference from media query
-    const prefersReducedMotion = typeof window !== "undefined" 
-      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches 
-      : false;
-
-    // Recommendation logic
-    if (isLateNight && isDarkEnvironment) {
-      setRecommendation("vampire");
-    } else if (isNightTime && isDarkEnvironment) {
-      setRecommendation("vampire");
-    } else if (prefersReducedMotion) {
-      setRecommendation("asd");
-    } else if (isLowBattery) {
-      setRecommendation("fatigue");
-    } else {
-      setRecommendation(null);
-    }
-  }, [sensors]);
-
-  return recommendation;
+  if (isLateNight && isDarkEnvironment) {
+    return "vampire";
+  }
+  if (isNightTime && isDarkEnvironment) {
+    return "vampire";
+  }
+  if (prefersReducedMotion) {
+    return "asd";
+  }
+  if (isLowBattery) {
+    return "fatigue";
+  }
+  return null;
 }
 
 export function CognitiveModeSelector({ 
@@ -62,18 +53,15 @@ export function CognitiveModeSelector({
 }: CognitiveModeSelectorProps) {
   const { profile, setProfile } = useNeuroProfile();
   const recommendedProfile = useRecommendedProfile();
-  const [isOpen, setIsOpen] = useState(open ?? false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const isOpen = open ?? uncontrolledOpen;
 
   const handleOpenChange = (newOpen: boolean) => {
-    setIsOpen(newOpen);
+    if (open === undefined) {
+      setUncontrolledOpen(newOpen);
+    }
     onOpenChange?.(newOpen);
   };
-
-  useEffect(() => {
-    if (open !== undefined) {
-      setIsOpen(open);
-    }
-  }, [open]);
 
   const handleSelectProfile = (newProfile: NeuroProfile) => {
     setProfile(newProfile);
