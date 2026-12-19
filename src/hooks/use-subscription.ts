@@ -21,9 +21,6 @@ export const useSubscription = () => {
 
   const checkSubscription = useCallback(async () => {
     try {
-      setIsLoading(true);
-      setError(null);
-      
       const { data: { session } } = await withTimeout(
         supabase.auth.getSession(),
         SESSION_LOOKUP_TIMEOUT_MS,
@@ -65,22 +62,76 @@ export const useSubscription = () => {
   useEffect(() => {
     if (!isSupabaseConfigured) return;
 
-    checkSubscription();
+    let cancelled = false;
+
+    const runCheck = async () => {
+      try {
+        const { data: { session } } = await withTimeout(
+          supabase.auth.getSession(),
+          SESSION_LOOKUP_TIMEOUT_MS,
+          "Supabase session lookup",
+        );
+
+        if (cancelled) return;
+
+        if (!session) {
+          setSubscription({
+            subscribed: false,
+            productId: null,
+            priceId: null,
+            subscriptionEnd: null,
+          });
+          return;
+        }
+
+        const { data, error } = await supabase.functions.invoke("check-subscription");
+
+        if (cancelled) return;
+
+        if (error) {
+          console.error("Error checking subscription:", error);
+          setError(error.message);
+          return;
+        }
+
+        setSubscription({
+          subscribed: data.subscribed || false,
+          productId: data.product_id || null,
+          priceId: data.price_id || null,
+          subscriptionEnd: data.subscription_end || null,
+        });
+      } catch (err) {
+        if (cancelled) return;
+        console.error("Error checking subscription:", err);
+        setError(err instanceof Error ? err.message : "Unknown error");
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    };
+
+    void runCheck();
 
     // Listen for auth changes
     const { data: { subscription: authSub } } = supabase.auth.onAuthStateChange(() => {
-      checkSubscription();
+      setIsLoading(true);
+      setError(null);
+      void runCheck();
     });
 
     return () => {
+      cancelled = true;
       authSub.unsubscribe();
     };
-  }, [checkSubscription]);
+  }, []);
 
   return {
     ...subscription,
     isLoading,
     error,
-    refresh: checkSubscription,
+    refresh: async () => {
+      setIsLoading(true);
+      setError(null);
+      await checkSubscription();
+    },
   };
 };

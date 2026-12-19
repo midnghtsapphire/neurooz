@@ -21,6 +21,17 @@ export function TornadoEntry({ isOpen, onComplete, onSkip }: TornadoEntryProps) 
   const [wizardLineIndex, setWizardLineIndex] = useState(0);
   const [dumpContent, setDumpContent] = useState("");
   const [showCursor, setShowCursor] = useState(true);
+  const [windParticles] = useState(() => {
+    const width = typeof window !== 'undefined' ? window.innerWidth : 1000;
+    const height = typeof window !== 'undefined' ? window.innerHeight : 800;
+    return Array.from({ length: 20 }, (_, i) => ({
+      id: i,
+      x: Math.random() * width,
+      y: height + 50,
+      duration: 2 + Math.random() * 2,
+      delay: Math.random() * 2,
+    }));
+  });
   
   // Typewriter effect for wizard lines
   useEffect(() => {
@@ -103,22 +114,22 @@ export function TornadoEntry({ isOpen, onComplete, onSkip }: TornadoEntryProps) 
             </div>
             
             {/* Wind particles */}
-            {[...Array(20)].map((_, i) => (
+            {windParticles.map((particle) => (
               <motion.div
-                key={i}
+                key={particle.id}
                 className="absolute w-1 h-1 bg-emerald-400/60 rounded-full"
                 initial={{
-                  x: Math.random() * window.innerWidth,
-                  y: window.innerHeight + 50,
+                  x: particle.x,
+                  y: particle.y,
                 }}
                 animate={{
-                  x: window.innerWidth / 2,
-                  y: window.innerHeight / 2,
+                  x: (typeof window !== 'undefined' ? window.innerWidth : 1000) / 2,
+                  y: (typeof window !== 'undefined' ? window.innerHeight : 800) / 2,
                   opacity: [0, 1, 0],
                 }}
                 transition={{
-                  duration: 2 + Math.random() * 2,
-                  delay: Math.random() * 2,
+                  duration: particle.duration,
+                  delay: particle.delay,
                   repeat: Infinity,
                 }}
               />

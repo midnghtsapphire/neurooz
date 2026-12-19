@@ -100,15 +100,20 @@ export function useOzOnboarding() {
     }
   }, [state.hasSeenTornado]);
   
+  const dayMessageKey = `${state.hasSeenTornado}-${state.currentDay}`;
+  const [seenDayMessageKey, setSeenDayMessageKey] = useState<string | null>(null);
+
   // Check for day transitions and show day message
+  if (state.hasSeenTornado && state.currentDay > 1 && seenDayMessageKey !== dayMessageKey) {
+    setSeenDayMessageKey(dayMessageKey);
+    setShowDayMessage(true);
+  }
+
   useEffect(() => {
-    if (state.hasSeenTornado && state.currentDay > 1) {
-      // Show day-specific message on return visits
-      setShowDayMessage(true);
-      const timer = setTimeout(() => setShowDayMessage(false), 5000);
-      return () => clearTimeout(timer);
-    }
-  }, [state.hasSeenTornado, state.currentDay]);
+    if (!showDayMessage) return;
+    const timer = setTimeout(() => setShowDayMessage(false), 5000);
+    return () => clearTimeout(timer);
+  }, [showDayMessage]);
   
   const completeTornado = useCallback((dumpContent: string) => {
     const now = new Date().toISOString();

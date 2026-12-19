@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,39 +22,34 @@ interface SpendingCorrelation {
   impulse_count_unmedicated: number;
 }
 
+function createMockMedicationState() {
+  const mockMeds: MedicationLog[] = [
+    {
+      id: '1',
+      medication_name: 'Adderall XR',
+      dosage: '20mg',
+      taken_at: new Date().toISOString(),
+      notes: 'Taken with breakfast'
+    }
+  ];
+  const mockCorrelation: SpendingCorrelation = {
+    date: format(new Date(), 'yyyy-MM-dd'),
+    medicated_spending: 45.20,
+    unmedicated_spending: 127.80,
+    impulse_count_medicated: 1,
+    impulse_count_unmedicated: 5
+  };
+  return { mockMeds, mockCorrelation, streak: 7 };
+}
+
 export default function MedicationTracker() {
-  const [medications, setMedications] = useState<MedicationLog[]>([]);
+  const [mockSeed] = useState(createMockMedicationState);
+  const [medications, setMedications] = useState<MedicationLog[]>(mockSeed.mockMeds);
   const [todayLogged, setTodayLogged] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [newMed, setNewMed] = useState({ name: '', dosage: '', time: '' });
-  const [correlation, setCorrelation] = useState<SpendingCorrelation | null>(null);
-  const [streak, setStreak] = useState(0);
-
-  // Mock data for demo - in production, fetch from Supabase
-  useEffect(() => {
-    // Simulate loading recent medications
-    const mockMeds: MedicationLog[] = [
-      {
-        id: '1',
-        medication_name: 'Adderall XR',
-        dosage: '20mg',
-        taken_at: new Date().toISOString(),
-        notes: 'Taken with breakfast'
-      }
-    ];
-    setMedications(mockMeds);
-    setStreak(7); // 7-day streak
-
-    // Simulate correlation data
-    const mockCorrelation: SpendingCorrelation = {
-      date: format(new Date(), 'yyyy-MM-dd'),
-      medicated_spending: 45.20,
-      unmedicated_spending: 127.80,
-      impulse_count_medicated: 1,
-      impulse_count_unmedicated: 5
-    };
-    setCorrelation(mockCorrelation);
-  }, []);
+  const [correlation] = useState<SpendingCorrelation | null>(mockSeed.mockCorrelation);
+  const [streak] = useState(mockSeed.streak);
 
   const handleLogMedication = () => {
     if (!newMed.name || !newMed.time) return;

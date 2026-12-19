@@ -33,6 +33,17 @@ export function ControlledBurn({
   const [timeLeft, setTimeLeft] = useState(questDuration * 60); // seconds
   const [phase, setPhase] = useState<'ignition' | 'burn' | 'cooldown'>('ignition');
   const [intensity, setIntensity] = useState(50);
+  const [fireParticles] = useState(() => {
+    const width = typeof window !== 'undefined' ? window.innerWidth : 1000;
+    const height = typeof window !== 'undefined' ? window.innerHeight : 800;
+    return Array.from({ length: 20 }, (_, i) => ({
+      id: i,
+      x: Math.random() * width,
+      y: height,
+      duration: 2 + Math.random() * 2,
+      delay: Math.random() * 2,
+    }));
+  });
   
   const totalSeconds = questDuration * 60;
   const progress = ((totalSeconds - timeLeft) / totalSeconds) * 100;
@@ -103,21 +114,21 @@ export function ControlledBurn({
           />
           
           {/* Fire particles during burn */}
-          {phase === 'burn' && [...Array(20)].map((_, i) => (
+          {phase === 'burn' && fireParticles.map((particle) => (
             <motion.div
-              key={i}
+              key={particle.id}
               className="absolute w-1 h-1 bg-orange-500 rounded-full"
               initial={{
-                x: Math.random() * (typeof window !== 'undefined' ? window.innerWidth : 1000),
-                y: typeof window !== 'undefined' ? window.innerHeight : 800,
+                x: particle.x,
+                y: particle.y,
               }}
               animate={{
                 y: -100,
                 opacity: [0, 1, 0],
               }}
               transition={{
-                duration: 2 + Math.random() * 2,
-                delay: Math.random() * 2,
+                duration: particle.duration,
+                delay: particle.delay,
                 repeat: Infinity,
               }}
             />

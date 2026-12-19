@@ -35,14 +35,8 @@ export default function Form1099Center() {
     checkAuth();
   }, [navigate]);
 
-  // Set default business
-  useEffect(() => {
-    if (businesses.length > 0 && !selectedBusinessId) {
-      setSelectedBusinessId(businesses[0].id);
-    }
-  }, [businesses, selectedBusinessId]);
-
-  const selectedBusiness = businesses.find(b => b.id === selectedBusinessId);
+  const effectiveBusinessId = selectedBusinessId || businesses[0]?.id || "";
+  const selectedBusiness = businesses.find(b => b.id === effectiveBusinessId);
 
   const getEntityIcon = (entityType: string) => {
     switch (entityType) {
@@ -86,7 +80,7 @@ export default function Form1099Center() {
           {/* Entity Selector */}
           {businesses.length > 0 && (
             <div className="flex items-center gap-3">
-              <Select value={selectedBusinessId} onValueChange={setSelectedBusinessId}>
+              <Select value={effectiveBusinessId} onValueChange={setSelectedBusinessId}>
                 <SelectTrigger className="w-64">
                   <SelectValue placeholder="Select entity..." />
                 </SelectTrigger>
@@ -185,18 +179,18 @@ export default function Form1099Center() {
                 </TabsList>
 
                 <TabsContent value="nec-tracker">
-                  <Form1099NECTracker businessId={selectedBusinessId} />
+                  <Form1099NECTracker businessId={effectiveBusinessId} />
                 </TabsContent>
 
                 <TabsContent value="misc-k">
                   <div className="space-y-8">
-                    <Form1099MISCTracker businessId={selectedBusinessId} />
-                    <Form1099KTracker businessId={selectedBusinessId} />
+                    <Form1099MISCTracker businessId={effectiveBusinessId} />
+                    <Form1099KTracker businessId={effectiveBusinessId} />
                   </div>
                 </TabsContent>
 
                 <TabsContent value="int-div">
-                  <Form1099INTDIVTracker businessId={selectedBusinessId} />
+                  <Form1099INTDIVTracker businessId={effectiveBusinessId} />
                 </TabsContent>
 
                 <TabsContent value="reference">

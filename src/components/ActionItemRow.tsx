@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Trash2, Calendar, Sparkles } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 interface ActionItemRowProps {
   item: ActionItem;
@@ -29,16 +29,22 @@ export function ActionItemRow({ item }: ActionItemRowProps) {
   const deleteItem = useDeleteActionItem();
   const [showReward, setShowReward] = useState(false);
   const [wasCompleted, setWasCompleted] = useState(item.is_completed);
+  const rewardTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  if (item.is_completed !== wasCompleted) {
+    setWasCompleted(item.is_completed);
+    if (item.is_completed) {
+      setShowReward(true);
+    }
+  }
 
   useEffect(() => {
-    // Show reward animation when item gets completed
-    if (item.is_completed && !wasCompleted) {
-      setShowReward(true);
-      const timer = setTimeout(() => setShowReward(false), 2000);
-      return () => clearTimeout(timer);
-    }
-    setWasCompleted(item.is_completed);
-  }, [item.is_completed, wasCompleted]);
+    if (!showReward) return;
+    rewardTimerRef.current = setTimeout(() => setShowReward(false), 2000);
+    return () => {
+      if (rewardTimerRef.current) clearTimeout(rewardTimerRef.current);
+    };
+  }, [showReward]);
 
   const toggleComplete = () => {
     updateItem.mutate({ id: item.id, is_completed: !item.is_completed });

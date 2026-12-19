@@ -26,6 +26,7 @@ export default function ERSettings() {
   const { profile, isLoading, hasProfile, updateProfile, resetProgress, exportProfile, importProfile } = useTravelerProfile();
   
   const [name, setName] = useState('');
+  const [syncedProfileId, setSyncedProfileId] = useState<string | null>(null);
   const [reduceMotion, setReduceMotion] = useState(false);
   const [largeText, setLargeText] = useState(false);
   const [importJson, setImportJson] = useState('');
@@ -37,11 +38,10 @@ export default function ERSettings() {
     }
   }, [isLoading, hasProfile, navigate]);
 
-  useEffect(() => {
-    if (profile) {
-      setName(profile.name);
-    }
-  }, [profile]);
+  if (profile && profile.id !== syncedProfileId) {
+    setSyncedProfileId(profile.id);
+    setName(profile.name);
+  }
 
   if (isLoading || !profile) {
     return (

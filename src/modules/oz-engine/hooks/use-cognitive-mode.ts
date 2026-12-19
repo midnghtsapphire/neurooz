@@ -44,14 +44,17 @@ export function useCognitiveMode(): UseCognitiveModeReturn {
   }, []);
 
   // If mode is power but consent was revoked, fall back to flow
+  const resolvedMode =
+    mode === "power" && !hasConsentedToPowerMode ? DEFAULT_COGNITIVE_MODE : mode;
+
   useEffect(() => {
-    if (mode === "power" && !hasConsentedToPowerMode) {
-      setMode(DEFAULT_COGNITIVE_MODE);
+    if (resolvedMode !== mode) {
+      localStorage.setItem(STORAGE_KEYS.cognitiveMode, resolvedMode);
     }
-  }, [mode, hasConsentedToPowerMode, setMode]);
+  }, [resolvedMode, mode]);
 
   return {
-    mode,
+    mode: resolvedMode,
     setMode,
     hasConsentedToPowerMode,
     grantPowerModeConsent,

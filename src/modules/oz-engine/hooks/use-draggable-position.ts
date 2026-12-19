@@ -33,21 +33,34 @@ export function useDraggablePosition(
   storageKey: string,
   defaultOffset: Position = { x: 0, y: 0 }
 ): UseDraggablePositionReturn {
-  const [offset, setOffset] = useState<Position>(defaultOffset);
-  const [isDragging, setIsDragging] = useState(false);
-
-  // Load saved offset from localStorage (clamped to viewport)
-  useEffect(() => {
+  const [offset, setOffset] = useState<Position>(() => {
+    if (typeof window === "undefined") return defaultOffset;
     const saved = localStorage.getItem(storageKey);
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        setOffset(clampToViewport(parsed));
-      } catch {
-        // Keep default offset
+    if (!saved) return defaultOffset;
+    try {
+      return clampToViewport(JSON.parse(saved) as Position);
+    } catch {
+      return defaultOffset;
+    }
+  });
+  const [isDragging, setIsDragging] = useState(false);
+  const [loadedStorageKey, setLoadedStorageKey] = useState(storageKey);
+
+  if (storageKey !== loadedStorageKey) {
+    setLoadedStorageKey(storageKey);
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        try {
+          setOffset(clampToViewport(JSON.parse(saved) as Position));
+        } catch {
+          setOffset(defaultOffset);
+        }
+      } else {
+        setOffset(defaultOffset);
       }
     }
-  }, [storageKey]);
+  }
 
   // Save offset to localStorage when not dragging
   useEffect(() => {

@@ -62,7 +62,7 @@ export function InterCompanyTransfersTab({ userId }: InterCompanyTransfersTabPro
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
   const [selectedTransfer, setSelectedTransfer] = useState<string | null>(null);
-  const [formData, setFormData] = useState<InterCompanyTransferInput>({
+  const [formData, setFormData] = useState<InterCompanyTransferInput>(() => ({
     from_entity: "Review Insights LLC",
     to_entity: "Rocky Mountain Rentals LLC",
     product_name: "",
@@ -72,12 +72,12 @@ export function InterCompanyTransfersTab({ userId }: InterCompanyTransfersTabPro
     comparable_evidence: "",
     payment_due_date: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
     notes: "",
-  });
-  const [paymentData, setPaymentData] = useState({
+  }));
+  const [paymentData, setPaymentData] = useState(() => ({
     payment_received_date: format(new Date(), "yyyy-MM-dd"),
     payment_method: "check",
     check_number: "",
-  });
+  }));
 
   const { data: transfers = [], isLoading } = useInterCompanyTransfers(userId);
   const createTransfer = useCreateInterCompanyTransfer();
