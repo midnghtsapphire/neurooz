@@ -43,29 +43,24 @@ export default function TaxFormEditor() {
     });
   }, [navigate]);
 
-  // Set form type from existing form when editing
-  useEffect(() => {
-    if (existingForm && !selectedForm) {
-      setSelectedForm(existingForm.form_type as TaxFormType);
-    }
-  }, [existingForm, selectedForm]);
+  const activeForm = selectedForm ?? (existingForm ? (existingForm.form_type as TaxFormType) : null);
 
   const form = useForm({
-    resolver: selectedForm ? zodResolver(formSchemas[selectedForm]) : undefined,
-    defaultValues: selectedForm ? formDefaults[selectedForm] : {},
+    resolver: activeForm ? zodResolver(formSchemas[activeForm]) : undefined,
+    defaultValues: activeForm ? formDefaults[activeForm] : {},
   });
 
   // Reset form with existing data when editing
   useEffect(() => {
-    if (selectedForm && existingForm && formId) {
+    if (activeForm && existingForm && formId) {
       form.reset(existingForm.form_data as Record<string, unknown>);
-    } else if (selectedForm && !formId) {
-      form.reset(formDefaults[selectedForm]);
+    } else if (activeForm && !formId) {
+      form.reset(formDefaults[activeForm]);
     }
-  }, [selectedForm, existingForm, formId, form]);
+  }, [activeForm, existingForm, formId, form]);
 
   const onSubmit = async (data: unknown) => {
-    if (!userId || !selectedForm) return;
+    if (!userId || !activeForm) return;
     setSaving(true);
     try {
       if (formId && existingForm) {
@@ -81,14 +76,14 @@ export default function TaxFormEditor() {
         // Create new form
         const { error } = await supabase.from("tax_forms").insert({
           user_id: userId,
-          form_type: selectedForm,
+          form_type: activeForm,
           tax_year: new Date().getFullYear(),
           status: "completed",
           form_data: data as Record<string, never>,
           completed_at: new Date().toISOString(),
         });
         if (error) throw error;
-        toast({ title: "Form saved", description: `Your ${selectedForm} has been saved.` });
+        toast({ title: "Form saved", description: `Your ${activeForm} has been saved.` });
         navigate("/saved-forms");
       }
     } catch (error: unknown) {
@@ -106,7 +101,7 @@ export default function TaxFormEditor() {
     );
   }
 
-  if (!selectedForm && !formId) {
+  if (!activeForm && !formId) {
     return (
       <div className="min-h-screen bg-background">
         <header className="border-b bg-card">
@@ -156,7 +151,7 @@ export default function TaxFormEditor() {
               <ArrowLeft className="h-5 w-5" />
             </Button>
             <h1 className="text-xl font-bold">
-              {formId ? `Edit ${selectedForm}` : `Form ${selectedForm}`}
+              {formId ? `Edit ${activeForm}` : `Form ${activeForm}`}
             </h1>
           </div>
         </div>
@@ -164,10 +159,10 @@ export default function TaxFormEditor() {
       <main className="container mx-auto px-4 py-8 max-w-3xl">
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
-            {selectedForm === "W-4" && <W4FormEditor form={form as never} />}
-            {selectedForm === "W-9" && <W9FormEditor form={form as never} />}
-            {selectedForm === "Schedule C" && <ScheduleCFormEditor form={form as never} />}
-            {selectedForm === "1099-NEC" && <Form1099NECEditor form={form as never} />}
+            {activeForm === "W-4" && <W4FormEditor form={form as never} />}
+            {activeForm === "W-9" && <W9FormEditor form={form as never} />}
+            {activeForm === "Schedule C" && <ScheduleCFormEditor form={form as never} />}
+            {activeForm === "1099-NEC" && <Form1099NECEditor form={form as never} />}
           </form>
         </Form>
       </main>

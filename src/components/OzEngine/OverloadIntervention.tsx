@@ -66,23 +66,43 @@ export function OverloadIntervention() {
   const [phrase, setPhrase] = useState(CALMING_PHRASES[0]);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [breathPhase, setBreathPhase] = useState<'in' | 'hold' | 'out'>('in');
+  const [spaceStars] = useState(() =>
+    Array.from({ length: 20 }, (_, i) => ({
+      id: i,
+      left: Math.random() * 100,
+      top: Math.random() * 100,
+      delay: Math.random() * 2,
+    })),
+  );
+  const [overloadPicks] = useState(() =>
+    Array.from({ length: 16 }, () => ({
+      scenario: OVERLOAD_SCENARIOS[Math.floor(Math.random() * OVERLOAD_SCENARIOS.length)],
+      phrase: CALMING_PHRASES[Math.floor(Math.random() * CALMING_PHRASES.length)],
+    })),
+  );
+  const [overloadPickIndex, setOverloadPickIndex] = useState(0);
+  const [wasOverloaded, setWasOverloaded] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  
-  // Trigger intervention when overloaded
+
+  const isOverloaded = load.status === 'overload';
+  if (isOverloaded && !wasOverloaded) {
+    const pick = overloadPicks[overloadPickIndex % overloadPicks.length];
+    setWasOverloaded(true);
+    setOverloadPickIndex((index) => index + 1);
+    setScenario(pick.scenario);
+    setPhrase(pick.phrase);
+    setIsActive(true);
+  }
+  if (!isOverloaded && wasOverloaded) {
+    setWasOverloaded(false);
+  }
+
+  // Play calming tone when the overlay is active
   useEffect(() => {
-    if (load.status === 'overload' && !isActive) {
-      const randomScenario = OVERLOAD_SCENARIOS[Math.floor(Math.random() * OVERLOAD_SCENARIOS.length)];
-      const randomPhrase = CALMING_PHRASES[Math.floor(Math.random() * CALMING_PHRASES.length)];
-      setScenario(randomScenario);
-      setPhrase(randomPhrase);
-      setIsActive(true);
-      
-      // Play calming tone if enabled
-      if (soundEnabled && audioRef.current) {
-        audioRef.current.play().catch(() => {});
-      }
+    if (isActive && soundEnabled && audioRef.current) {
+      audioRef.current.play().catch(() => {});
     }
-  }, [load.status, isActive, soundEnabled]);
+  }, [isActive, soundEnabled]);
   
   // Breathing animation
   useEffect(() => {
@@ -213,14 +233,14 @@ export function OverloadIntervention() {
       {/* Animated particles/stars for space scenario */}
       {scenario.id === 'space' && (
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          {[...Array(20)].map((_, i) => (
+          {spaceStars.map((star) => (
             <div
-              key={i}
+              key={star.id}
               className="absolute w-1 h-1 bg-white rounded-full animate-pulse"
               style={{
-                left: `${Math.random() * 100}%`,
-                top: `${Math.random() * 100}%`,
-                animationDelay: `${Math.random() * 2}s`,
+                left: `${star.left}%`,
+                top: `${star.top}%`,
+                animationDelay: `${star.delay}s`,
               }}
             />
           ))}

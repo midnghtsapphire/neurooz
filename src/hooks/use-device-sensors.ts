@@ -192,36 +192,31 @@ export function useDeviceSensors(): DeviceSensorState {
     return () => clearInterval(interval);
   }, []);
 
-  // Calculate suggested mode based on sensor data
-  useEffect(() => {
-    let suggestedMode: DeviceSensorState["suggestedMode"] = null;
-    let adaptationReason: string | null = null;
+  let suggestedMode: DeviceSensorState["suggestedMode"] = null;
+  let adaptationReason: string | null = null;
 
-    // Late night + low battery = Recovery Mode
-    if (state.timeOfDay === "night" && state.batteryLevel !== null && state.batteryLevel < 30) {
-      suggestedMode = "recovery";
-      adaptationReason = "Late night + low battery detected";
-    }
-    // Agitated movement = suggest Flow Mode (calming)
-    else if (state.movementIntensity === "agitated") {
-      suggestedMode = "flow";
-      adaptationReason = "High movement detected - Flow Mode may help focus";
-    }
-    // Dark ambient + night = Recovery Mode
-    else if (state.ambientLight === "dark" && state.timeOfDay === "night") {
-      suggestedMode = "recovery";
-      adaptationReason = "Dark environment detected";
-    }
-    // Morning + charging + still = Power Mode ready
-    else if (state.timeOfDay === "morning" && state.isCharging && state.movementIntensity === "still") {
-      suggestedMode = "power";
-      adaptationReason = "Morning focus window detected";
-    }
+  // Late night + low battery = Recovery Mode
+  if (state.timeOfDay === "night" && state.batteryLevel !== null && state.batteryLevel < 30) {
+    suggestedMode = "recovery";
+    adaptationReason = "Late night + low battery detected";
+  }
+  // Agitated movement = suggest Flow Mode (calming)
+  else if (state.movementIntensity === "agitated") {
+    suggestedMode = "flow";
+    adaptationReason = "High movement detected - Flow Mode may help focus";
+  }
+  // Dark ambient + night = Recovery Mode
+  else if (state.ambientLight === "dark" && state.timeOfDay === "night") {
+    suggestedMode = "recovery";
+    adaptationReason = "Dark environment detected";
+  }
+  // Morning + charging + still = Power Mode ready
+  else if (state.timeOfDay === "morning" && state.isCharging && state.movementIntensity === "still") {
+    suggestedMode = "power";
+    adaptationReason = "Morning focus window detected";
+  }
 
-    setState((prev) => ({ ...prev, suggestedMode, adaptationReason }));
-  }, [state.timeOfDay, state.batteryLevel, state.movementIntensity, state.ambientLight, state.isCharging]);
-
-  return state;
+  return { ...state, suggestedMode, adaptationReason };
 }
 
 // Hook to request motion permission on iOS

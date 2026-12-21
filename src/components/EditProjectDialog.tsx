@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,20 +28,20 @@ export function EditProjectDialog({ project, open, onOpenChange }: EditProjectDi
   const [description, setDescription] = useState("");
   const [color, setColor] = useState("#3b82f6");
   const [assignedTo, setAssignedTo] = useState("");
+  const [syncedProjectId, setSyncedProjectId] = useState<string | null>(null);
   
   const updateProject = useUpdateProject();
   const logChange = useLogProjectChange();
   const { data: history, isLoading: historyLoading } = useProjectHistory(project?.id || "");
   const { toast } = useToast();
 
-  useEffect(() => {
-    if (project) {
-      setName(project.name);
-      setDescription(project.description || "");
-      setColor(project.color || "#3b82f6");
-      setAssignedTo(project.assigned_to || "");
-    }
-  }, [project]);
+  if (project && project.id !== syncedProjectId) {
+    setSyncedProjectId(project.id);
+    setName(project.name);
+    setDescription(project.description || "");
+    setColor(project.color || "#3b82f6");
+    setAssignedTo(project.assigned_to || "");
+  }
 
   const handleSave = async () => {
     if (!project || !name.trim()) return;

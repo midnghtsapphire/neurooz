@@ -101,13 +101,14 @@ export function TotoFirewall({
   const load = useCognitiveLoad();
   const [showRouting, setShowRouting] = useState(false);
   const [showDelayOptions, setShowDelayOptions] = useState(false);
+  const [responseRoll] = useState(() => Math.random());
   
   const classification = IMPULSE_CLASSIFICATIONS[impulseType];
   const advice = CLASSIFICATION_ADVICE[classification];
   
   const getTotoResponse = () => {
     const responses = TOTO_RESPONSES[load.status];
-    return responses[Math.floor(Math.random() * responses.length)];
+    return responses[Math.floor(responseRoll * responses.length)];
   };
   
   // Destructive impulses are always blocked

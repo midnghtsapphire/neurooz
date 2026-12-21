@@ -16,7 +16,6 @@ export default function QuestRunner() {
   const navigate = useNavigate();
   const { profile, isLoading, hasProfile, completeStep, completeQuest, isStepComplete } = useTravelerProfile();
   
-  const [stage, setStage] = useState<QuestStage>('stabilize');
   const [unlockedTerritory, setUnlockedTerritory] = useState<Territory | null>(null);
   const [showUnlockModal, setShowUnlockModal] = useState(false);
   const [reward, setReward] = useState<{ metric: string; amount: number } | null>(null);
@@ -30,20 +29,15 @@ export default function QuestRunner() {
     }
   }, [isLoading, hasProfile, navigate]);
 
-  // Initialize stage based on completed steps
-  useEffect(() => {
-    if (quest && profile) {
-      if (isStepComplete(quest.id, quest.expandStep.id)) {
-        setStage('complete');
-      } else if (isStepComplete(quest.id, quest.buildStep.id)) {
-        setStage('expand');
-      } else if (isStepComplete(quest.id, quest.stabilizeStep.id)) {
-        setStage('build');
-      } else {
-        setStage('stabilize');
-      }
-    }
-  }, [quest, profile, isStepComplete]);
+  const stage: QuestStage = !quest || !profile
+    ? 'stabilize'
+    : isStepComplete(quest.id, quest.expandStep.id)
+      ? 'complete'
+      : isStepComplete(quest.id, quest.buildStep.id)
+        ? 'expand'
+        : isStepComplete(quest.id, quest.stabilizeStep.id)
+          ? 'build'
+          : 'stabilize';
 
   if (isLoading || !profile) {
     return (
@@ -77,11 +71,7 @@ export default function QuestRunner() {
     
     completeStep(quest.id, currentStepData.step.id);
     
-    if (stage === 'stabilize') {
-      setStage('build');
-    } else if (stage === 'build') {
-      setStage('expand');
-    } else if (stage === 'expand') {
+    if (stage === 'expand') {
       // Complete the quest
       const result = completeQuest(quest.id);
       if (result) {
@@ -93,7 +83,6 @@ export default function QuestRunner() {
           }
         }
       }
-      setStage('complete');
     }
   };
 

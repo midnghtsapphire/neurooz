@@ -96,40 +96,44 @@ export function computeModeTimeSummary(
  *
  * @param currentMode — the currently active CognitiveMode
  */
+function applyModeTransition(
+  prev: ModeHistoryEntry[],
+  currentMode: CognitiveMode,
+  now: string,
+): ModeHistoryEntry[] {
+  const closed = prev.map((entry) =>
+    entry.endedAt === null ? { ...entry, endedAt: now } : entry
+  );
+
+  const lastClosed = closed[closed.length - 1];
+  if (lastClosed && lastClosed.mode === currentMode) {
+    const updated = [...closed.slice(0, -1), { ...lastClosed, endedAt: null }];
+    return updated.slice(-HISTORY_LIMIT);
+  }
+
+  const newEntry: ModeHistoryEntry = {
+    mode: currentMode,
+    startedAt: now,
+    endedAt: null,
+  };
+
+  return [...closed, newEntry].slice(-HISTORY_LIMIT);
+}
+
 export function useModeHistory(currentMode: CognitiveMode) {
-  const [history, setHistory] = useState<ModeHistoryEntry[]>(loadHistory);
+  const [history, setHistory] = useState<ModeHistoryEntry[]>(() =>
+    applyModeTransition(loadHistory(), currentMode, new Date().toISOString())
+  );
+  const [trackedMode, setTrackedMode] = useState(currentMode);
 
-  // When currentMode changes, close the previous entry and open a new one
+  if (currentMode !== trackedMode) {
+    setTrackedMode(currentMode);
+    setHistory((prev) => applyModeTransition(prev, currentMode, new Date().toISOString()));
+  }
+
   useEffect(() => {
-    setHistory((prev) => {
-      const now = new Date().toISOString();
-
-      // Close any open entry
-      const closed = prev.map((entry) =>
-        entry.endedAt === null ? { ...entry, endedAt: now } : entry
-      );
-
-      // Only append if mode actually changed from last recorded mode
-      const lastClosed = closed[closed.length - 1];
-      if (lastClosed && lastClosed.mode === currentMode) {
-        // Same mode — just reopen it
-        const updated = [...closed.slice(0, -1), { ...lastClosed, endedAt: null }];
-        const trimmed = updated.slice(-HISTORY_LIMIT);
-        saveHistory(trimmed);
-        return trimmed;
-      }
-
-      const newEntry: ModeHistoryEntry = {
-        mode: currentMode,
-        startedAt: now,
-        endedAt: null,
-      };
-
-      const updated = [...closed, newEntry].slice(-HISTORY_LIMIT);
-      saveHistory(updated);
-      return updated;
-    });
-  }, [currentMode]);
+    saveHistory(history);
+  }, [history]);
 
   const clearHistory = useCallback(() => {
     saveHistory([]);

@@ -75,26 +75,34 @@ export function useCognitiveLoad(): CognitiveLoad {
   const { data: brainDumps = [] } = useBrainDumps();
   
   const [driftState, setDriftStateLocal] = useState<DriftState>(getDriftState);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   
   // Track activity to detect drift
   useEffect(() => {
     const handleActivity = () => {
-      const newState = { ...driftState, lastActiveTime: Date.now() };
+      const now = Date.now();
+      const newState = { ...driftState, lastActiveTime: now };
       setDriftStateLocal(newState);
       setDriftState(newState);
+      setNowMs(now);
     };
     
     window.addEventListener('click', handleActivity);
     window.addEventListener('keydown', handleActivity);
     
+    const tick = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 30000);
+
     return () => {
       window.removeEventListener('click', handleActivity);
       window.removeEventListener('keydown', handleActivity);
+      window.clearInterval(tick);
     };
   }, [driftState]);
   
   return useMemo(() => {
-    const now = new Date();
+    const now = new Date(nowMs);
     
     // Raw counts
     const openProjectsList = projects.filter(p => !p.is_completed);
@@ -157,7 +165,7 @@ export function useCognitiveLoad(): CognitiveLoad {
     );
     
     // Drift detection - time since last activity + open loops growing
-    const timeSinceActive = (Date.now() - driftState.lastActiveTime) / 1000 / 60; // minutes
+    const timeSinceActive = (nowMs - driftState.lastActiveTime) / 1000 / 60; // minutes
     const driftFromInactivity = Math.min(50, timeSinceActive * 5); // 10 min = 50%
     const driftFromLoops = Math.min(50, openTasks * 2 + unprocessedDumps * 5);
     const driftLevel = Math.min(100, driftFromInactivity + driftFromLoops);
@@ -227,5 +235,5 @@ export function useCognitiveLoad(): CognitiveLoad {
       canAddMoon,
       canAddProbe,
     };
-  }, [projects, actionItems, brainDumps, driftState]);
+  }, [projects, actionItems, brainDumps, driftState, nowMs]);
 }

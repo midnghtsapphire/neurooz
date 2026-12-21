@@ -23,10 +23,24 @@ const CHARACTER_IMAGES: Record<CharacterType, string> = {
 
 export function RewardCelebration({ reward, onClose }: RewardCelebrationProps) {
   const [show, setShow] = useState(false);
+  const [seenReward, setSeenReward] = useState<Reward | null>(null);
+  const [confetti] = useState(() =>
+    Array.from({ length: 20 }, (_, i) => ({
+      id: i,
+      startX: Math.random() * 400,
+      endX: Math.random() * 400,
+      rotate: Math.random() * 360,
+      delay: Math.random() * 0.5,
+    })),
+  );
+
+  if (reward !== seenReward) {
+    setSeenReward(reward);
+    setShow(Boolean(reward));
+  }
 
   useEffect(() => {
     if (reward) {
-      setShow(true);
       // Auto-close after 4 seconds
       const timer = setTimeout(() => {
         setShow(false);
@@ -77,22 +91,22 @@ export function RewardCelebration({ reward, onClose }: RewardCelebrationProps) {
               {/* Confetti/Sparkles */}
               {isSurprise && (
                 <div className="absolute inset-0 overflow-hidden rounded-2xl">
-                  {[...Array(20)].map((_, i) => (
+                  {confetti.map((piece) => (
                     <motion.div
-                      key={i}
-                      initial={{ y: -20, x: Math.random() * 400, opacity: 1 }}
+                      key={piece.id}
+                      initial={{ y: -20, x: piece.startX, opacity: 1 }}
                       animate={{ 
                         y: 600, 
-                        x: Math.random() * 400,
-                        rotate: Math.random() * 360,
+                        x: piece.endX,
+                        rotate: piece.rotate,
                         opacity: 0 
                       }}
-                      transition={{ duration: 2, delay: Math.random() * 0.5 }}
+                      transition={{ duration: 2, delay: piece.delay }}
                       className="absolute"
                     >
-                      {i % 3 === 0 ? (
+                      {piece.id % 3 === 0 ? (
                         <Sparkles className="w-4 h-4 text-yellow-300" />
-                      ) : i % 3 === 1 ? (
+                      ) : piece.id % 3 === 1 ? (
                         <Star className="w-4 h-4 text-white" />
                       ) : (
                         <Zap className="w-4 h-4 text-emerald-300" />

@@ -92,6 +92,22 @@ export function PatternRecognitionTest({ onComplete }: PatternRecognitionTestPro
     setShowFeedback(null);
   }, []);
 
+  const finishGame = useCallback((finalCorrect: number) => {
+    const score = (finalCorrect / totalRounds) * 100;
+    setGameState('complete');
+
+    recordResult.mutate({
+      test_type: 'pattern_recognition',
+      score,
+      correct_answers: finalCorrect,
+      total_questions: totalRounds,
+      difficulty_level: Math.floor(difficulty),
+      metadata: { final_difficulty: difficulty },
+    });
+
+    onComplete?.(score, finalCorrect, totalRounds);
+  }, [totalRounds, difficulty, recordResult, onComplete]);
+
   const handleAnswer = useCallback((answer: number) => {
     if (!currentPattern || showFeedback) return;
 
@@ -115,23 +131,7 @@ export function PatternRecognitionTest({ onComplete }: PatternRecognitionTestPro
         setTimeLeft(15);
       }
     }, 800);
-  }, [currentPattern, round, totalRounds, correct, difficulty, showFeedback]);
-
-  const finishGame = useCallback((finalCorrect: number) => {
-    const score = (finalCorrect / totalRounds) * 100;
-    setGameState('complete');
-
-    recordResult.mutate({
-      test_type: 'pattern_recognition',
-      score,
-      correct_answers: finalCorrect,
-      total_questions: totalRounds,
-      difficulty_level: Math.floor(difficulty),
-      metadata: { final_difficulty: difficulty },
-    });
-
-    onComplete?.(score, finalCorrect, totalRounds);
-  }, [totalRounds, difficulty, recordResult, onComplete]);
+  }, [currentPattern, round, totalRounds, correct, difficulty, showFeedback, finishGame]);
 
   // Timer
   useEffect(() => {

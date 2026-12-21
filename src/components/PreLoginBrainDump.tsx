@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,22 +17,21 @@ interface BrainDumpEntry {
 
 const STORAGE_KEY = "neurooz-pre-login-brain-dumps";
 
+function loadStoredEntries(): BrainDumpEntry[] {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (!stored) return [];
+    return JSON.parse(stored) as BrainDumpEntry[];
+  } catch (e) {
+    console.error("Failed to parse stored brain dumps:", e);
+    return [];
+  }
+}
+
 export function PreLoginBrainDump({ onContinue }: PreLoginBrainDumpProps) {
   const [content, setContent] = useState("");
-  const [entries, setEntries] = useState<BrainDumpEntry[]>([]);
+  const [entries, setEntries] = useState<BrainDumpEntry[]>(loadStoredEntries);
   const [showEntries, setShowEntries] = useState(false);
-
-  // Load existing entries from localStorage
-  useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      try {
-        setEntries(JSON.parse(stored));
-      } catch (e) {
-        console.error("Failed to parse stored brain dumps:", e);
-      }
-    }
-  }, []);
 
   const handleSave = () => {
     if (!content.trim()) return;

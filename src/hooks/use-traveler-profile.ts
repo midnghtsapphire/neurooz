@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { TravelerProfile, TravelerState, Pace } from '@/types/emerald-road';
 import { TERRITORIES, getQuest, getTerritoryQuests } from '@/lib/emerald-road-data';
 
@@ -26,24 +26,20 @@ const createDefaultProfile = (): TravelerProfile => ({
   createdAt: new Date().toISOString(),
 });
 
-export function useTravelerProfile() {
-  const [profile, setProfile] = useState<TravelerProfile | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+function loadTravelerProfile(): TravelerProfile | null {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (!stored) return null;
+    return JSON.parse(stored) as TravelerProfile;
+  } catch (error) {
+    console.error('Failed to load traveler profile:', error);
+    return null;
+  }
+}
 
-  // Load profile from localStorage
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored) as TravelerProfile;
-        setProfile(parsed);
-      }
-    } catch (error) {
-      console.error('Failed to load traveler profile:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+export function useTravelerProfile() {
+  const [profile, setProfile] = useState<TravelerProfile | null>(loadTravelerProfile);
+  const [isLoading] = useState(false);
 
   // Save profile to localStorage whenever it changes
   const saveProfile = useCallback((newProfile: TravelerProfile) => {

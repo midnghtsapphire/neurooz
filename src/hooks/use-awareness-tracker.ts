@@ -42,6 +42,7 @@ export function useAwarenessTracker({
     isLoading: true,
   });
   const [userId, setUserId] = useState<string | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [hasJustChanged, setHasJustChanged] = useState(false);
 
   // Get current user
@@ -49,6 +50,7 @@ export function useAwarenessTracker({
     const getUser = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       setUserId(user?.id || null);
+      setAuthChecked(true);
     };
     getUser();
   }, []);
@@ -56,7 +58,6 @@ export function useAwarenessTracker({
   // Load or initialize tracking data
   useEffect(() => {
     if (!userId) {
-      setState(prev => ({ ...prev, isLoading: false }));
       return;
     }
 
@@ -215,6 +216,7 @@ export function useAwarenessTracker({
 
   return {
     ...state,
+    isLoading: !authChecked || (Boolean(userId) && state.isLoading),
     hasJustChanged,
     reportNoticed,
   };

@@ -13,7 +13,8 @@ import { Zap, Radio, Shield, ChevronRight, Target } from 'lucide-react';
 export default function ERDashboard() {
   const navigate = useNavigate();
   const { profile, isLoading, hasProfile, getNextQuest, needsSoftReset, updateProfile } = useTravelerProfile();
-  const [showResetBanner, setShowResetBanner] = useState(false);
+  const [resetBannerDismissed, setResetBannerDismissed] = useState(false);
+  const showResetBanner = Boolean(profile && needsSoftReset() && !resetBannerDismissed);
 
   useEffect(() => {
     if (!isLoading && !hasProfile) {
@@ -21,14 +22,8 @@ export default function ERDashboard() {
     }
   }, [isLoading, hasProfile, navigate]);
 
-  useEffect(() => {
-    if (profile && needsSoftReset()) {
-      setShowResetBanner(true);
-    }
-  }, [profile, needsSoftReset]);
-
   const handleDismissReset = () => {
-    setShowResetBanner(false);
+    setResetBannerDismissed(true);
     updateProfile({ lastActiveISO: new Date().toISOString() });
   };
 

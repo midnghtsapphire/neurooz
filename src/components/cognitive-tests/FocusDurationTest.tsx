@@ -23,6 +23,7 @@ export function FocusDurationTest({ onComplete }: FocusDurationTestProps) {
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const distractionRef = useRef<NodeJS.Timeout | null>(null);
   const isMouseInsideRef = useRef(false);
+  const scheduleDistractionRef = useRef<() => void>(() => {});
   const maxDuration = 120; // 2 minutes max
 
   const distractions = [
@@ -34,6 +35,50 @@ export function FocusDurationTest({ onComplete }: FocusDurationTestProps) {
     "🎵 That song stuck in your head",
     "🐱 Cat videos exist...",
   ];
+
+  const finishGame = useCallback((finalDuration: number, finalDistractions: number) => {
+    if (intervalRef.current) clearInterval(intervalRef.current);
+    if (distractionRef.current) clearTimeout(distractionRef.current);
+
+    // Score based on duration (max 100) with penalty for distractions
+    const durationScore = (finalDuration / maxDuration) * 100;
+    const penalty = finalDistractions * 5;
+    const finalScore = Math.max(0, durationScore - penalty);
+
+    setGameState('complete');
+
+    recordResult.mutate({
+      test_type: 'focus_duration',
+      score: finalScore,
+      duration_seconds: finalDuration,
+      metadata: {
+        distractions: finalDistractions,
+        raw_duration: finalDuration,
+      },
+    });
+
+    onComplete?.(finalDuration, finalDistractions);
+  }, [recordResult, onComplete]);
+
+  const scheduleDistraction = useCallback(() => {
+    const delay = 5000 + Math.random() * 10000; // 5-15 seconds
+    distractionRef.current = setTimeout(() => {
+      if (gameState === 'focusing') {
+        const randomDistraction = distractions[Math.floor(Math.random() * distractions.length)];
+        setCurrentDistraction(randomDistraction);
+
+        // Hide after 3 seconds
+        setTimeout(() => {
+          setCurrentDistraction(null);
+          scheduleDistractionRef.current();
+        }, 3000);
+      }
+    }, delay);
+  }, [gameState]);
+
+  useEffect(() => {
+    scheduleDistractionRef.current = scheduleDistraction;
+  }, [scheduleDistraction]);
 
   const startGame = useCallback(() => {
     setDuration(0);
@@ -55,23 +100,7 @@ export function FocusDurationTest({ onComplete }: FocusDurationTestProps) {
 
     // Start showing distractions
     scheduleDistraction();
-  }, []);
-
-  const scheduleDistraction = useCallback(() => {
-    const delay = 5000 + Math.random() * 10000; // 5-15 seconds
-    distractionRef.current = setTimeout(() => {
-      if (gameState === 'focusing') {
-        const randomDistraction = distractions[Math.floor(Math.random() * distractions.length)];
-        setCurrentDistraction(randomDistraction);
-        
-        // Hide after 3 seconds
-        setTimeout(() => {
-          setCurrentDistraction(null);
-          scheduleDistraction();
-        }, 3000);
-      }
-    }, delay);
-  }, [gameState]);
+  }, [finishGame, scheduleDistraction]);
 
   const handleMouseEnter = useCallback(() => {
     if (gameState !== 'focusing') return;
@@ -92,30 +121,6 @@ export function FocusDurationTest({ onComplete }: FocusDurationTestProps) {
       }, 500);
     }
   }, [gameState]);
-
-  const finishGame = useCallback((finalDuration: number, finalDistractions: number) => {
-    if (intervalRef.current) clearInterval(intervalRef.current);
-    if (distractionRef.current) clearTimeout(distractionRef.current);
-    
-    // Score based on duration (max 100) with penalty for distractions
-    const durationScore = (finalDuration / maxDuration) * 100;
-    const penalty = finalDistractions * 5;
-    const finalScore = Math.max(0, durationScore - penalty);
-
-    setGameState('complete');
-
-    recordResult.mutate({
-      test_type: 'focus_duration',
-      score: finalScore,
-      duration_seconds: finalDuration,
-      metadata: { 
-        distractions: finalDistractions,
-        raw_duration: finalDuration,
-      },
-    });
-
-    onComplete?.(finalDuration, finalDistractions);
-  }, [recordResult, onComplete]);
 
   const handleEndSession = useCallback(() => {
     finishGame(duration, distractionCount);

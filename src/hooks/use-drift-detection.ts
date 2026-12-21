@@ -55,6 +55,7 @@ export function useDriftDetection(
   brainDumpCount: number
 ): DriftState {
   const [stored, setStored] = useState<StoredDriftState>(getStoredState);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   
   // Track quest progress
   const markQuestProgress = useCallback(() => {
@@ -84,37 +85,45 @@ export function useDriftDetection(
     
     window.addEventListener('click', handleActivity);
     window.addEventListener('keydown', handleActivity);
+
+    const tick = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 30000);
     
     return () => {
       window.removeEventListener('click', handleActivity);
       window.removeEventListener('keydown', handleActivity);
+      window.clearInterval(tick);
     };
   }, [stored]);
-  
-  // Track idea entries for idea storm detection
-  useEffect(() => {
-    const now = Date.now();
-    const recentEntries = stored.ideaEntriesLastMinute.filter(t => now - t < 60000);
-    
-    // If brain dump count increased, record the timestamp
-    if (brainDumpCount > 0) {
-      const newEntries = [...recentEntries];
-      // Add entry if count changed (simplified detection)
-      if (newEntries.length < brainDumpCount) {
-        newEntries.push(now);
-      }
-      
-      if (JSON.stringify(newEntries) !== JSON.stringify(stored.ideaEntriesLastMinute)) {
-        const newState = { ...stored, ideaEntriesLastMinute: newEntries };
-        setStored(newState);
-        setStoredState(newState);
-      }
+
+  let nextStored = stored;
+  if (brainDumpCount > 0) {
+    const recentEntries = nextStored.ideaEntriesLastMinute.filter(t => nowMs - t < 60000);
+    const newEntries = [...recentEntries];
+    if (newEntries.length < brainDumpCount) {
+      newEntries.push(nowMs);
     }
-  }, [brainDumpCount, stored]);
+    if (JSON.stringify(newEntries) !== JSON.stringify(nextStored.ideaEntriesLastMinute)) {
+      nextStored = { ...nextStored, ideaEntriesLastMinute: newEntries };
+    }
+  }
+
+  if (openLoops !== nextStored.previousLoopCount) {
+    nextStored = { ...nextStored, previousLoopCount: openLoops };
+  }
+
+  if (nextStored !== stored) {
+    setStored(nextStored);
+  }
+
+  useEffect(() => {
+    setStoredState(stored);
+  }, [stored]);
   
   // Calculate signals
   const signals = useMemo((): DriftSignals => {
-    const now = Date.now();
+    const now = nowMs;
     
     // Time bleed: no quest progress for threshold time
     const timeBleed = (now - stored.lastQuestProgress) > TIME_BLEED_THRESHOLD_MS;
@@ -150,16 +159,7 @@ export function useDriftDetection(
       emotionalSpike,
       loopExpansion,
     };
-  }, [stored, openLoops]);
-  
-  // Track previous loop count
-  useEffect(() => {
-    if (openLoops !== stored.previousLoopCount) {
-      const newState = { ...stored, previousLoopCount: openLoops };
-      setStored(newState);
-      setStoredState(newState);
-    }
-  }, [openLoops, stored]);
+  }, [stored, openLoops, nowMs]);
   
   // Count active signals
   const activeSignalCount = useMemo(() => {
